@@ -2,6 +2,36 @@
 
 Verified locally on 2026-11-12. Base revision: `6e293ead961dcd7800a1c6dba456d6f8e5b1e9ee`; branch: `feat/terminal-workflow`. No deployment or cluster mutation was performed. Git history records subsequent source publication; publication does not establish live acceptance.
 
+## Browser CLI regression audit — 2026-11-21
+
+Branch `fix/cli-end-to-end`, based on `14dfe2605896905b929f2120216839c2cf8efbd9`. The installed Linux CLI reproduced a redirect when listing personal chats. Its browser fixture returned successful empty lists for arbitrary unknown routes and used the same Console/session resource, concealing deployment-path errors. The replacement fixture rejects unknown routes and wrong token audiences and uses distinct same-origin Console/session prefixes.
+
+Verified corrections:
+
+- Personal list and prune now reuse the existing `/sessions` URL/query builder; no redirect-following or gateway aliases.
+- Personal listing and prune use the already-complete identity prefix, avoiding doubled prefixes and incorrect namespace rejection.
+- Personal sandbox release uses the backend's DELETE route; confirmation remains mandatory.
+- Invalid new-chat names/empty messages are rejected before preparing an identity.
+- Explicit `auth prepare` invokes the existing account-bound Console operation without creating a dummy chat or granting admin access. Unprepared status and invalid integration-name errors identify the next supported action. Integration names are registered slugs, not URLs; arbitrary server registration remains unsupported in this release.
+- CI now builds the actual CLI and runs all three executable contract suites; fixtures are not substitutes for real provider/model acceptance.
+
+| Check | Observed result | Scope |
+| --- | --- | --- |
+| Baseline strict browser fixture | 7 failures out of 11 | Installed executable; wrong list/prune routes, release method, missing prepare command, validation ordering and opaque invalid-name error |
+| Corrected executable suites | 49 passed | 11 browser, 23 machine/configuration, 15 administration; synthetic credentials and disposable loopback servers |
+| CLI Rust unit tests | 13 passed | Parser/editor/session checks |
+| API library suite | 188 passed | Dedicated disposable PostgreSQL database supplied; sandbox/model backends remain test doubles |
+| Real client → prefixed Axum router → PostgreSQL | Passed | Real JWT/owner checks, session listing, prune policy, DELETE release, archive/list/unarchive and state; no permissive HTTP fixture |
+| CLI strict Clippy and Rust formatting | Passed | `--all-targets --no-deps -- -D warnings`; dependency's existing `ConsoleServiceOnly` dead-code warning remains |
+| Workflow lint | Baseline runner-label warnings only | Unchanged source reproduces unknown `depot-ubuntu-24.04` / `-4` labels; supplemental lint passes ignoring only those known labels |
+| Python syntax/undefined-name lint | Passed | Pinned Nix tooling; no dependency/lockfile changes |
+| Nix package build and packaged-binary suites | Passed on x86_64-linux | Release/check/install completed, 13 Rust tests passed in the build, then all 49 executable fixture tests passed against `$out/bin/centaur` |
+| Safe live reads with rebuilt executables | Passed | Cargo binary: identity, list/status/history/end-cursor logs, device list, integration list, prune preview and expected admin 403. Nix binary: real short-name chat listing and prune preview with zero deletion |
+
+The live integration registry is empty: the existing operator-managed OAuth registration and actual provider consent/tool access were not created or tested. No live chat/model execution, lifecycle deletion, credential copying, permission broadening, cluster mutation, deployment, publication or installed-command replacement was performed. A successful Cargo build is not an activation; use the verified Nix artifact or integrate and update the consuming configuration through its authorized workflow.
+
+Reproduce with `CENTAUR_CLI_TEST_BINARY` pointing to the actual built binary and run `cli_browser_login.py`, `cli_configuration.py` and `cli_admin.py` under `tests/`. The PostgreSQL check additionally requires an explicitly disposable `SESSION_RUNTIME_TEST_DATABASE_URL`; absent variables can cause backend fixtures to return early and are not integration evidence.
+
 ## Console administration — 2026-11-20
 
 First-delivery implementation on `feat/cli-administration`, based on `e94d1cfb4a469abc60b89b959407c7dfe00f6f63`. The following is local Linux evidence, separate from the historical macOS/session validation below. No real credentials, deployment, installed executable, dependencies or lockfiles were changed; source/build artifacts only. Console-only users/API clients/principal deletion remain gated by the [plan](../../docs/architecture/plan-centaur-cli-administration.md).

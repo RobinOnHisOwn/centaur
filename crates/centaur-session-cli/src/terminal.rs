@@ -73,6 +73,8 @@ pub(crate) enum Command {
 
 #[derive(Debug, Subcommand)]
 pub(crate) enum AuthCommand {
+    /// Prepare your personal Console identity without creating a chat or granting admin access.
+    Prepare,
     Status {
         #[arg(long)]
         json: bool,
@@ -163,7 +165,7 @@ pub(crate) enum ChatCommand {
         #[arg(long, default_value_t = 3_600_000, value_parser = clap::value_parser!(u64).range(1..))]
         max_duration_ms: u64,
     },
-    /// List conversations belonging to this API client.
+    /// List conversations belonging to the selected personal or machine identity.
     List {
         /// Print one JSON object containing all listed items.
         #[arg(long)]
@@ -621,7 +623,9 @@ pub(crate) async fn run(command: &Command, args: &Args) -> Result<()> {
             if let McpCommand::Login { name } = command
                 && !valid_mcp_name(name)
             {
-                bail!("invalid MCP name")
+                bail!(
+                    "expected an integration name, not a URL; use integrations list to find registered names"
+                )
             }
             let (client, _) = client(&config, args).await?;
             match command {
@@ -687,10 +691,16 @@ pub(crate) async fn run(command: &Command, args: &Args) -> Result<()> {
             }
         }
         Command::Chat { command } => {
-            if matches!(command, ChatCommand::New { .. })
-                && crate::browser_auth::selected(&config, args)
-            {
-                crate::browser_auth::prepare(&config, args).await?;
+            if let ChatCommand::New { name, message, .. } = command {
+                if let Some(name) = name {
+                    thread_key("validate", name)?;
+                }
+                if message.as_ref().is_some_and(|text| text.trim().is_empty()) {
+                    bail!("prompt must not be empty")
+                }
+                if crate::browser_auth::selected(&config, args) {
+                    crate::browser_auth::prepare(&config, args).await?;
+                }
             }
             let (client, id) = client(&config, args).await?;
             match command {
@@ -704,9 +714,6 @@ pub(crate) async fn run(command: &Command, args: &Args) -> Result<()> {
                     max_duration_ms,
                 } => {
                     let human = client.is_human();
-                    if message.as_ref().is_some_and(|text| text.trim().is_empty()) {
-                        bail!("prompt must not be empty")
-                    }
                     let name = name
                         .clone()
                         .unwrap_or_else(|| Uuid::new_v4().simple().to_string());
@@ -763,7 +770,7 @@ pub(crate) async fn run(command: &Command, args: &Args) -> Result<()> {
                         println!("NAME\tHARNESS\tSTATUS\tLAST ACTIVITY");
                     }
                     let prefix = if client.is_human() {
-                        format!("personal:{id}:")
+                        id.clone()
                     } else {
                         format!("api:{id}:")
                     };
@@ -805,7 +812,7 @@ pub(crate) async fn run(command: &Command, args: &Args) -> Result<()> {
                 }
                 ChatCommand::Prune { yes } => {
                     let prefix = if client.is_human() {
-                        format!("personal:{id}:")
+                        id.clone()
                     } else {
                         format!("api:{id}:")
                     };

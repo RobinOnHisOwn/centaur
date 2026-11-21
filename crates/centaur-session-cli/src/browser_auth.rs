@@ -480,9 +480,18 @@ pub(crate) async fn auth(
         bail!("auth manages browser credentials; use config show for machine configuration")
     }
     match command {
+        terminal::AuthCommand::Prepare => {
+            prepare(config, args).await?;
+            println!("Personal identity prepared. Run centaur auth status to inspect readiness.");
+        }
         terminal::AuthCommand::Status { json: compact } => {
             let (c, _) = client(config, args).await?;
             let identity = c.human_identity().await?;
+            if identity["session_ready"] == false {
+                eprintln!(
+                    "Personal identity is not ready; run centaur auth prepare. Identity conflicts require Console operator reconciliation."
+                );
+            }
             let (resource, token) = console(config, args).await?;
             let permissions = response_json(
                 http()?

@@ -142,7 +142,7 @@ impl CentaurClient {
             "prune" => format!("{}/prune", self.session_url(key)),
             _ => return Err(ClientError::InvalidUserAction),
         };
-        let request = if action == "delete" || action == "prune" {
+        let request = if matches!(action, "delete" | "prune" | "release") {
             self.client.delete(path)
         } else {
             self.client.post(path)
@@ -256,30 +256,11 @@ impl CentaurClient {
         after: &str,
         include_archived: bool,
     ) -> Result<Value, ClientError> {
-        if self.is_human() {
-            return Ok(self
-                .send(self.client.get(format!(
-                    "{}?after_thread_key={}&include_archived={}",
-                    self.base_url,
-                    urlencoding::encode(after),
-                    include_archived
-                )))
-                .await?
-                .json()
-                .await?);
-        }
         self.list_sessions_filtered(after, include_archived, false)
             .await
     }
     pub async fn list_human_prunable_sessions(&self, after: &str) -> Result<Value, ClientError> {
-        Ok(self
-            .send(self.client.get(format!(
-                "{}?after_thread_key={after}&prunable_only=true",
-                self.base_url
-            )))
-            .await?
-            .json()
-            .await?)
+        self.list_sessions_filtered(after, true, true).await
     }
     pub async fn interrupt_human_session(&self, key: &ThreadKey) -> Result<Value, ClientError> {
         let state = self.session_state(key).await?;

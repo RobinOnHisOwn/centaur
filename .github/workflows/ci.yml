@@ -442,6 +442,15 @@ jobs:
           SESSION_RUNTIME_TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/session_runtime \
             cargo test --locked -p centaur-session-runtime -- --test-threads=1
 
+      - name: Test the CLI executable contracts
+        env:
+          CENTAUR_CLI_TEST_BINARY: ${{ github.workspace }}/target/debug/centaur-session-cli
+        run: |
+          cargo build --locked -p centaur-session-cli
+          python3 crates/centaur-session-cli/tests/cli_configuration.py -v
+          python3 crates/centaur-session-cli/tests/cli_admin.py -v
+          python3 crates/centaur-session-cli/tests/cli_browser_login.py -v
+
       - name: Cleanup Test Postgres
         if: ${{ always() }}
         run: docker rm -f centaur-api-test-postgres || true

@@ -186,6 +186,68 @@ async fn native_cli_jwt_is_live_owner_scoped_and_cannot_enter_legacy_routes() {
             .iter()
             .any(|s| s["thread_key"] == key)
     );
+    // Exercise the real client against the real prefixed HTTP router, not a permissive mock.
+    struct UserToken(String);
+    impl crate::client::AccessTokenSource for UserToken {
+        fn token(
+            &self,
+        ) -> std::pin::Pin<
+            Box<
+                dyn std::future::Future<Output = Result<String, crate::client::ClientError>>
+                    + Send
+                    + '_,
+            >,
+        > {
+            Box::pin(async { Ok(self.0.clone()) })
+        }
+    }
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let resource = format!(
+        "http://{}/session/api/cli/v1",
+        listener.local_addr().unwrap()
+    );
+    let http_app = axum::Router::new().nest("/session", app.clone());
+    let http_server = tokio::spawn(async move { axum::serve(listener, http_app).await.unwrap() });
+    let client = crate::client::CentaurClient::with_user_tokens(
+        resource,
+        Arc::new(UserToken(token.clone())),
+    )
+    .unwrap();
+    let key_value = centaur_session_core::ThreadKey::parse(&key).unwrap();
+    let listed = client.list_sessions("").await.unwrap();
+    assert!(
+        listed["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|s| s["thread_key"] == key)
+    );
+    let prunable = client.list_human_prunable_sessions("").await.unwrap();
+    assert_eq!(prunable["prune_older_than_days"], 30);
+    let released = client.release_human_sandbox(&key_value).await.unwrap();
+    assert_eq!(released["released"], false);
+    client
+        .archive_human_session(&key_value, true)
+        .await
+        .unwrap();
+    let listed = client.list_sessions_with_archived("", true).await.unwrap();
+    assert!(
+        listed["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|s| s["thread_key"] == key && s["archived"] == true)
+    );
+    client
+        .archive_human_session(&key_value, false)
+        .await
+        .unwrap();
+    assert_eq!(
+        client.session_state(&key_value).await.unwrap()["session"]["thread_key"],
+        key
+    );
+    http_server.abort();
+
     let foreign = format!(
         "/api/cli/v1/session/personal:{}:foreign/state",
         centaur_console_db::oid("usr", other_user)
