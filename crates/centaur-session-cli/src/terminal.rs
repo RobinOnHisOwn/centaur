@@ -92,6 +92,11 @@ pub(crate) enum ConnectionCommand {
 
 #[derive(Debug, Subcommand)]
 pub(crate) enum McpCommand {
+    /// Manage your private server registrations, also visible in Console Integrations.
+    Servers {
+        #[command(subcommand)]
+        command: crate::private_mcp::ServerCommand,
+    },
     /// Deprecated: validate an existing integration URL and print consent; creates nothing.
     Add {
         name: String,
@@ -607,6 +612,9 @@ pub(crate) async fn run(command: &Command, args: &Args) -> Result<()> {
             );
         }
         Command::Integrations { command } => {
+            if let McpCommand::Servers { command } = command {
+                return crate::private_mcp::run(command, &config, args).await;
+            }
             use centaur_session_core::mcp::{McpServer, valid_mcp_name};
             // Validate before authenticating; the server also requires this URL
             // to match an existing operator-approved Console integration.
@@ -688,6 +696,7 @@ pub(crate) async fn run(command: &Command, args: &Args) -> Result<()> {
                         "Open this URL and sign in with your personal Console account:\n{url}\nConsent and token refresh are server-side. This command does not confirm that consent completed."
                     );
                 }
+                McpCommand::Servers { .. } => unreachable!("private registration handled above"),
             }
         }
         Command::Chat { command } => {

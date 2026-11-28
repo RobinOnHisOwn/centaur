@@ -17,6 +17,7 @@ use uuid::Uuid;
 
 mod admin;
 mod browser_auth;
+mod private_mcp;
 mod terminal;
 mod tui;
 

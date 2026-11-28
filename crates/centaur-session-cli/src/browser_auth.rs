@@ -429,6 +429,37 @@ pub(crate) async fn console(config: &Value, args: &Args) -> Result<(String, Stri
     let token = Tokens::new(resource.clone()).token().await?;
     Ok((resource, token))
 }
+pub(crate) async fn console_request(
+    config: &Value,
+    args: &Args,
+    method: reqwest::Method,
+    path: &str,
+    body: Option<&Value>,
+) -> Result<Value> {
+    let (resource, token) = console(config, args).await?;
+    let mut request = http()?
+        .request(method, format!("{resource}/{path}"))
+        .bearer_auth(token);
+    if let Some(body) = body {
+        request = request.json(body);
+    }
+    let response = request.send().await.map_err(|_| {
+        eyre!("Console request failed; mutation was not retried. Inspect mcp servers list before resubmitting")
+    })?;
+    if response.status() == reqwest::StatusCode::NO_CONTENT {
+        return Ok(json!({"ok": true}));
+    }
+    if !response.status().is_success() {
+        bail!(
+            "Console returned HTTP {}; request was not retried and response body is omitted",
+            response.status().as_u16()
+        );
+    }
+    response_json(response).await.map_err(|_| {
+        eyre!("Invalid or excessive Console response; inspect mcp servers list before resubmitting")
+    })
+}
+
 pub(crate) async fn logout(args: &Args) -> Result<()> {
     check_environment(args)?;
     let _lock = tokio::task::spawn_blocking(lock).await??;

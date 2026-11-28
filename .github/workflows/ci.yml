@@ -450,6 +450,7 @@ jobs:
           python3 crates/centaur-session-cli/tests/cli_configuration.py -v
           python3 crates/centaur-session-cli/tests/cli_admin.py -v
           python3 crates/centaur-session-cli/tests/cli_browser_login.py -v
+          python3 crates/centaur-session-cli/tests/cli_private_mcp.py
 
       - name: Cleanup Test Postgres
         if: ${{ always() }}

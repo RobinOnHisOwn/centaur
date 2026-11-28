@@ -5,5 +5,7 @@
 # See the ActiveSupport::ParameterFilter documentation for supported notations and behaviors.
 Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc,
-  :code, :code_verifier, :code_challenge
+  :code, :code_verifier, :code_challenge,
+  # Rejected private MCP URLs may still contain credentials before validation.
+  "data.url"
 ]

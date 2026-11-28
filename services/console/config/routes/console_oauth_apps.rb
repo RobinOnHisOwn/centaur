@@ -6,6 +6,7 @@ direct(:console_integrations) { "/console/integrations" }
 namespace :api do
   namespace :v1 do
     namespace :console do
+      resources :private_mcp_registrations, only: %i[index create update destroy]
       resources :oauth_apps, only: %i[index show create update destroy] do
         collection { post "presets/:provider", action: :preset, as: :preset }
         member do
