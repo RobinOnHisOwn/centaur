@@ -1,5 +1,39 @@
 # Validation record
 
+## Private registration management milestone — 2026-11-28
+
+Local source on `feat/private-mcp-management`, based on `c4247ade`. This is the configuration-management slice, not a completed private gateway rollout. The earlier unpublished draft is preserved separately. No deployment, provider consent, real upstream registration, installed-command replacement, commit or push was performed.
+
+The browser-authenticated `mcp servers add/list/edit/remove` commands and the existing Integrations UI operate on the same owner-private Console records. Machine/operator credentials cannot manage them, even when a machine client has a matching creator. Console JWTs must have the already-consented `cli:integrations` scope; session-resource tokens are rejected. Browser API requests retain session-only authentication and CSRF protection. Administrators do not bypass the personal-record owner filter. Creating a registration adds no OAuth app, broker credential, grant, API client or principal. Removing a user cleans up their registrations. The accepted `data.url` field is filtered from Rails parameter logs even when URL validation rejects it; a regression first reproduced the unfiltered value, then verified redaction.
+
+| Check | Observed result | Scope |
+| --- | --- | --- |
+| New Rails request tests before implementation | 6 failures | Missing personal routes; no production code added before reproducing the gap |
+| New executable tests before implementation | 2 failures of 4 | Installed baseline rejects the new `servers` command |
+| New frontend tests before implementation | 3 failures | Integrations has no private-record cards |
+| Full Console test suite | 1,786 runs, 12,860 assertions; zero failures/errors/skips | Disposable PostgreSQL 17.12; executable acceptance variable supplied |
+| Actual CLI → HTTP Rails → PostgreSQL → UI API → CLI | Passed | Synthetic browser refresh credential; real rotation, scope/audience authentication, create/read/UI edit/CLI read/remove; no permissive HTTP stub |
+| New private CLI fixture | 5 passed | Console-only routes, JSON writes, pagination and late-page failure, invalid input/no-request behavior, confirmation, machine denial, secret-safe errors and no retry after ambiguous committed create |
+| Existing browser/admin executable suites | 11 and 15 passed | Freshly compiled native executable; synthetic loopback fixtures |
+| Existing machine/configuration suite | 21 passed, 1 platform skip; PTY case separately passed with output draining | The original PTY test has a known macOS wait-without-drain timeout; `strace` is unavailable |
+| CLI Rust unit tests | 13 passed | Existing command/editor tests |
+| Rust build, focused strict Clippy and format | Passed | Same pinned Nix toolchain/dependencies; existing dependency `ConsoleServiceOnly` warning remains |
+| Frontend typecheck/lint/tests/build | Passed; 52 tests | Includes Integrations visibility, record creation/edit and explicit read-failure rendering |
+| Real Chrome UI acceptance | Passed | Actual Rails browser session and API; seeded record visible, UI create/edit/confirmed removal, 1280px desktop and 390px narrow layout, no horizontal overflow or observed CSP violation |
+| Changed Ruby RuboCop | 11 files, no offenses | Models, controllers, shared actions, logging filter, migration and tests |
+| Supplemental pinned Brakeman scan | 0 errors, 0 security warnings | Direct locked scanner invocation; not a latest-version or dependency audit |
+| Diff and dependency locks | Clean diff check; no lockfile changes | No new dependency, runtime credential store or second login |
+
+For reproduction, build `centaur-session-cli` and set `CENTAUR_CLI_TEST_BINARY` to its absolute path. Run `tests/cli_private_mcp.py`, `cli_browser_login.py`, `cli_admin.py` and the existing configuration checks. With Console pointed exclusively at disposable development/test databases, run `bundle exec rails db:migrate`, then `bundle exec rails test`; `test/integration/private_mcp_cli_test.rb` skips explicitly when the executable variable is absent. Its loopback Puma setup stubs only public-origin URL generation to avoid requiring test TLS; authentication, HTTP routing and persistence are real. Initial browser login is covered separately by executable OAuth fixtures; no actual SSO provider is involved.
+
+Run the existing frontend `typecheck`, `lint`, `test` and `build` scripts. Browser acceptance used the built SPA and a synthetic non-admin account in the disposable development database. Temporary screenshots and logs are under `/tmp/centaur-private-mcp-*`; they are evidence, not installed artifacts or durable credentials.
+
+**Still blocked:** private provider OAuth and usable tools behind `/mcp`, call-bound provider-connection selection through the pinned proxy, sharing/revocation, interoperability with real harness clients, legacy-injection retirement, deployment and installed-package acceptance. The local configured Docker socket is unavailable. New registrations are stored in Console only and are not read by session bootstrap; the legacy operator-integration snapshot code remains unchanged. The UI and CLI explicitly say configuration is saved but not connected/published. Do not describe this milestone as working homelab MCP access.
+
+The plan uses the repository's dated `docs/plans/` convention; the installed specdocs formatter does not support that path. Its validator reports three pre-existing architecture-plan reference warnings, and the task-plan parse reported no errors. No formatter changes were applied.
+
+The reusable procedure is recorded here instead of copying it into a deployed skill; `PI_SKILL_EVOLUTION_DIR` has no verified isolated source target in this session.
+
 Verified locally on 2026-11-12. Base revision: `6e293ead961dcd7800a1c6dba456d6f8e5b1e9ee`; branch: `feat/terminal-workflow`. No deployment or cluster mutation was performed. Git history records subsequent source publication; publication does not establish live acceptance.
 
 ## Browser CLI regression audit — 2026-11-21

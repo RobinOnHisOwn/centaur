@@ -159,6 +159,17 @@ Role deletion, assignment removal and grant deletion require `--yes`; without it
 
 **Not available:** users, API clients and principal deletion. Their existing endpoints deliberately require Console sessions; operator keys do not gain that authority. No cookie scraping, new administrative scopes, secret creation, Terraform provider or declarative reconciler is included. See the [administration plan](../../docs/architecture/plan-centaur-cli-administration.md) for the unresolved authentication gate.
 
+## Private MCP registrations (requires the matching Console migration and routes)
+
+Use the existing browser login, then `centaur mcp servers add research --url https://mcp.example.com/mcp`.
+The registration appears for that same user in **Console → Integrations → Private MCP servers**. CLI and UI manage the same Console-owned records; other users, including administrators, cannot list or edit them through these personal endpoints.
+
+- `centaur mcp servers list` prints all of your registration records as JSON.
+- `centaur mcp servers edit <pmr_id> --name Research` changes the name; `--url` changes the HTTPS endpoint.
+- `centaur mcp servers remove <pmr_id> --yes` removes that registration only, not provider accounts or credentials.
+- Machine/client credentials and operator API keys cannot manage personal registrations. No second login, token store, implicit principal grant or global OAuth app is created. The existing `cli:integrations` consent is checked with the Console token audience; cookies remain restricted to the UI API with CSRF protection.
+- **Configuration only in this milestone:** saving does not authenticate to the provider, discover tools, or publish them through Centaur’s `/mcp`. These records are not read by the session bootstrap and never become worker-harness configuration. Private gateway calls, explicit sharing and provider consent remain pending separate implementation and security verification. The pre-existing operator-integration behavior described below is unchanged.
+
 ## External integrations (requires matching Console and API versions)
 
 The source of truth is **Console → Integrations**, not a local or session-database registry. An operator must enable a non-shared custom OAuth app (or Granola) with the label `mcp=true` (string value). Use a credential-free HTTPS resource URL and configure Console's public HTTPS origin. Expose the scoped `/api/mcp/servers` routes to CLI users, not the Console operator API.

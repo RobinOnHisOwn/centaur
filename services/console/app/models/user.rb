@@ -14,6 +14,7 @@ class User < ApplicationRecord
   has_many :cli_oauth_authorization_codes, dependent: :destroy
   has_many :user_identities, dependent: :destroy
   has_one :personal_ssh_key, class_name: "SshKeySecret", foreign_key: :owner_id, dependent: :destroy, inverse_of: :owner
+  has_many :private_mcp_registrations, foreign_key: :owner_id, dependent: :destroy
   has_many :skills, dependent: :destroy
   has_many :scheduled_tasks, foreign_key: :author_id, dependent: :restrict_with_error
   has_many :skill_editor_assignments, class_name: "SkillEditor", dependent: :destroy

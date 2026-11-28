@@ -175,6 +175,41 @@ export async function disconnectMcpIntegration(queryClient: QueryClient, slug: s
   }
 }
 
+export interface PrivateMcpRegistration {
+  id: string;
+  name: string;
+  url: string;
+}
+
+const privateMcpBase = "/api/v1/console/private_mcp_registrations";
+const privateMcpKeys = createQueryKeys("private_mcp_registrations");
+
+export function usePrivateMcpRegistrations(page: number) {
+  const { user } = useSession();
+  return useQuery({
+    queryKey: privateMcpKeys.list({ user: user.id, page }),
+    queryFn: ({ signal }) => api.get<ListEnvelope<PrivateMcpRegistration>>(privateMcpBase, { page }, signal),
+  });
+}
+
+export async function savePrivateMcpRegistration(queryClient: QueryClient, data: Pick<PrivateMcpRegistration, "name" | "url">, id?: string) {
+  try {
+    return id
+      ? await api.patch<DataEnvelope<PrivateMcpRegistration>>(`${privateMcpBase}/${encodeURIComponent(id)}`, { data })
+      : await api.post<DataEnvelope<PrivateMcpRegistration>>(privateMcpBase, { data });
+  } finally {
+    await queryClient.invalidateQueries({ queryKey: privateMcpKeys.lists() });
+  }
+}
+
+export async function removePrivateMcpRegistration(queryClient: QueryClient, id: string) {
+  try {
+    await api.delete(`${privateMcpBase}/${encodeURIComponent(id)}`);
+  } finally {
+    await queryClient.invalidateQueries({ queryKey: privateMcpKeys.lists() });
+  }
+}
+
 /** POST /api/v1/console/oauth_apps/presets/:provider -> the consent start URL. */
 export async function setupPreset(queryClient: QueryClient, provider: string) {
   try {

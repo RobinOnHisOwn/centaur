@@ -47,7 +47,7 @@ module CliOauth
 
   def token_response(row, raw, resource)
     raise InvalidGrant unless row.resources.include?(resource) && row.user.active?
-    scopes = resource == console_resource ? row.scopes & %w[cli:identity cli:admin] : row.scopes & SCOPES
+    scopes = resource == console_resource ? row.scopes & %w[cli:identity cli:integrations cli:admin] : row.scopes & SCOPES
     scopes -= [ "cli:admin" ] unless row.user.admin?
     now = Time.current.to_i
     claims = { iss: issuer, sub: row.user.oid, aud: resource, client_id: CLIENT, token_use: "cli_user",

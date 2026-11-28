@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_21_000756) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_28_103841) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -391,6 +391,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_21_000756) do
     t.index ["slack_user_id"], name: "index_principals_on_slack_user_id"
   end
 
+  create_table "private_mcp_registrations", force: :cascade do |t|
+    t.bigint "owner_id", null: false
+    t.string "name", limit: 100, null: false
+    t.string "url", limit: 2048, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_id"], name: "index_private_mcp_registrations_on_owner_id"
+  end
+
   create_table "proxies", force: :cascade do |t|
     t.string "bearer_token_hash", null: false
     t.datetime "created_at", null: false
@@ -692,6 +701,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_21_000756) do
   add_foreign_key "principal_sync_config_snapshots", "principals", on_delete: :cascade
   add_foreign_key "principals", "users", column: "console_user_id"
   add_foreign_key "principals", "users", column: "created_by_id"
+  add_foreign_key "private_mcp_registrations", "users", column: "owner_id"
   add_foreign_key "proxies", "principals", column: "requester_principal_id", on_delete: :nullify
   add_foreign_key "proxies", "principals", on_delete: :nullify
   add_foreign_key "request_rules", "aws_auth_secrets"

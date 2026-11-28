@@ -7,6 +7,9 @@ post "cli/oauth/revoke", to: "cli/oauth#revoke"
 namespace :api do
   namespace :cli do
     namespace :v1 do
+      scope :mcp do
+        resources :registrations, controller: :private_mcp_registrations, only: %i[index create update destroy]
+      end
       get "me", to: "connections#me"
       post "me/principal", to: "connections#prepare"
       get "me/connections", to: "connections#index"

@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 
 import { disconnectMcpIntegration, setupPreset, useIntegrations, type IntegrationApp, type IntegrationPreset, type IntegrationUsage } from "../api";
 import { ProviderTile } from "../provider-logo";
+import { PrivateMcpCards } from "./PrivateMcpCards";
 
 const USAGE_TEXT: Record<IntegrationUsage, string> = {
   shared: "Shared with your agents.",
@@ -48,6 +49,7 @@ function Integrations() {
           ))}
         </div>
       )}
+      <PrivateMcpCards />
       <p className="mt-6 text-xs text-muted-foreground">
         Connecting opens the provider's consent screen. Once you approve, Centaur stores and refreshes the credential
         automatically.
