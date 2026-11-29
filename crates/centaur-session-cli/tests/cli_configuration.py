@@ -271,13 +271,19 @@ class Configuration(unittest.TestCase):
         self.assertIn('Console', result.stderr)
         self.assertIn('default principal', result.stderr)
 
+    def test_mcp_alias_is_rejected_without_authentication_or_requests(self):
+        result = self.run_cli('mcp', 'list', ok=False)
+        self.assertIn("unrecognized subcommand 'mcp'", result.stderr)
+        self.assertEqual(TokenServer.requests, 0)
+        self.assertEqual(TokenServer.lifecycle, [])
+        self.assertNotIn('[aliases: mcp]', self.run_cli('--help').stdout)
+
     def test_integration_aliases_reuse_console_and_warn_about_add(self):
         self.run_cli('login', '--secret-stdin', input='fixture-secret\n')
-        self.assertEqual(self.run_cli('integrations', 'list').stdout,
-                         self.run_cli('mcp', 'list').stdout)
+        self.assertIn('NAME', self.run_cli('integrations', 'list').stdout)
         self.assertEqual(self.run_cli('integrations', 'connect', 'docs').stdout,
-                         self.run_cli('mcp', 'login', 'docs').stdout)
-        result = self.run_cli('mcp', 'add', 'docs', '--url', 'https://mcp.example.com/mcp')
+                         self.run_cli('integrations', 'login', 'docs').stdout)
+        result = self.run_cli('integrations', 'add', 'docs', '--url', 'https://mcp.example.com/mcp')
         self.assertIn('deprecated', result.stderr.lower())
 
     def test_attached_tui_sends_edited_unicode_with_selected_timeout_and_detaches(self):
@@ -411,19 +417,19 @@ class Configuration(unittest.TestCase):
         native = {'id': 'oap_docs', 'name': 'docs', 'url': 'https://mcp.example.com/mcp',
                   'status': 'connected', 'available': True}
         TokenServer.mcp_items = [native.copy()]
-        self.assertIn('docs', self.run_cli('mcp', 'list').stdout)
-        result = self.run_cli('mcp', 'add', 'docs', '--url', native['url'])
+        self.assertIn('docs', self.run_cli('integrations', 'list').stdout)
+        result = self.run_cli('integrations', 'add', 'docs', '--url', native['url'])
         self.assertIn('No separate MCP configuration record', result.stdout)
         self.assertEqual(TokenServer.mcp_items, [native], 'add must not create another registry entry')
-        self.assertIn('docs', self.run_cli('mcp', 'list').stdout)
-        self.assertIn('https://console.example.com/oauth/docs/start', self.run_cli('mcp', 'login', 'docs').stdout)
+        self.assertIn('docs', self.run_cli('integrations', 'list').stdout)
+        self.assertIn('https://console.example.com/oauth/docs/start', self.run_cli('integrations', 'connect', 'docs').stdout)
         count = TokenServer.requests
-        self.run_cli('mcp', 'remove', 'docs', '--yes', ok=False)
+        self.run_cli('integrations', 'remove', 'docs', '--yes', ok=False)
         self.assertEqual(count, TokenServer.requests)
         self.assertEqual(TokenServer.mcp_items, [native])
         self.assertEqual(before, self.config.read_bytes(), 'MCP settings/tokens must not be stored locally')
         count = TokenServer.requests
-        self.run_cli('mcp', 'add', 'bad', '--url', 'https://user:password@example.com/mcp', ok=False)
+        self.run_cli('integrations', 'add', 'bad', '--url', 'https://user:password@example.com/mcp', ok=False)
         self.assertEqual(count, TokenServer.requests, 'reject unsafe MCP URLs before authenticating')
 
     def test_login_is_verified_private_and_bound_to_endpoint(self):

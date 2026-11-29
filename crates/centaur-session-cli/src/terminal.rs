@@ -64,7 +64,6 @@ pub(crate) enum Command {
         command: ChatCommand,
     },
     /// Connect external Console integrations used by remote agents (not MCP serving).
-    #[command(visible_alias = "mcp")]
     Integrations {
         #[command(subcommand)]
         command: McpCommand,
@@ -639,7 +638,7 @@ pub(crate) async fn run(command: &Command, args: &Args) -> Result<()> {
             match command {
                 McpCommand::Add { .. } => {
                     eprintln!(
-                        "Deprecated: mcp add does not register a server; use integrations connect <name> for existing Console integrations."
+                        "Deprecated: integrations add does not register a server; use integrations connect <name> for existing Console integrations."
                     );
                     let result = client
                         .connect_mcp_integration(

@@ -65,14 +65,14 @@ class PrivateMcp(BrowserLogin):
 
     def test_crud_uses_the_console_identity_not_session_routes(self):
         self.login()
-        added = self.cli('mcp', 'servers', 'add', 'Homelab', '--url', 'https://mcp.example.test/mcp')
+        added = self.cli('integrations', 'servers', 'add', 'Homelab', '--url', 'https://mcp.example.test/mcp')
         self.assertEqual(json.loads(added.stdout)['data']['id'], 'pmr_fixture')
         self.assertIn('not connected', added.stderr.lower())
-        listed = self.cli('mcp', 'servers', 'list')
+        listed = self.cli('integrations', 'servers', 'list')
         self.assertEqual(json.loads(listed.stdout)['data'][0]['name'], 'Homelab')
-        self.cli('mcp', 'servers', 'edit', 'pmr_fixture', '--name', 'Updated')
+        self.cli('integrations', 'servers', 'edit', 'pmr_fixture', '--name', 'Updated')
         self.assertEqual(self.server.registrations[0]['name'], 'Updated')
-        self.cli('mcp', 'servers', 'remove', 'pmr_fixture', '--yes')
+        self.cli('integrations', 'servers', 'remove', 'pmr_fixture', '--yes')
         self.assertEqual(self.server.registrations, [])
         self.assertEqual(self.paths('DELETE'), [BASE + '/pmr_fixture'])
         self.assertEqual([body for method, path, body in self.server.calls if method == 'POST' and path == BASE],
@@ -90,12 +90,12 @@ class PrivateMcp(BrowserLogin):
             ('edit', 'pmr_fixture'),
             ('remove', 'pmr_fixture'),
         ]:
-            result = self.cli('mcp', 'servers', *args, ok=False)
+            result = self.cli('integrations', 'servers', *args, ok=False)
             self.assertNotIn('synthetic-secret', result.stderr)
         self.assertEqual(self.server.calls, [])
 
     def test_machine_identity_cannot_register_private_servers(self):
-        self.cli('--auth-mode', 'machine', 'mcp', 'servers', 'add', 'Homelab',
+        self.cli('--auth-mode', 'machine', 'integrations', 'servers', 'add', 'Homelab',
                  '--url', 'https://mcp.example.test/mcp', ok=False)
         self.assertEqual(self.server.calls, [])
 
@@ -103,17 +103,17 @@ class PrivateMcp(BrowserLogin):
         self.login()
         self.server.registrations = [dict(id='pmr_' + name, name=name, url='https://mcp.example.test/mcp')
                                      for name in ['first', 'second']]
-        result = self.cli('mcp', 'servers', 'list')
+        result = self.cli('integrations', 'servers', 'list')
         self.assertEqual(len(json.loads(result.stdout)['data']), 2)
         self.server.deny_registry = 2
-        result = self.cli('mcp', 'servers', 'list', ok=False)
+        result = self.cli('integrations', 'servers', 'list', ok=False)
         self.assertEqual(result.stdout, '')
         self.assertNotIn('synthetic-private-response-do-not-print', result.stderr)
 
     def test_ambiguous_create_is_not_retried(self):
         self.login()
         self.server.drop_create = True
-        result = self.cli('mcp', 'servers', 'add', 'Homelab', '--url', 'https://mcp.example.test/mcp', ok=False)
+        result = self.cli('integrations', 'servers', 'add', 'Homelab', '--url', 'https://mcp.example.test/mcp', ok=False)
         self.assertEqual(self.paths('POST').count(BASE), 1)
         self.assertEqual(len(self.server.registrations), 1)
         self.assertEqual(result.stdout, '')

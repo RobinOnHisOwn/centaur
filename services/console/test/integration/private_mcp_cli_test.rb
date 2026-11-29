@@ -31,7 +31,7 @@ class PrivateMcpCliTest < ActionDispatch::IntegrationTest
               refresh_token: raw, user: user.oid, prefix: "personal:#{user.oid}:" } }.to_json, perm: 0o600)
             cli = lambda do |*args|
               env = ENV.keys.grep(/\ACENTAUR_/).index_with { nil }.merge("CENTAUR_CONFIG" => config)
-              out, err, status = Open3.capture3(env, binary, "mcp", "servers", *args)
+              out, err, status = Open3.capture3(env, binary, "integrations", "servers", *args)
               assert status.success?, "CLI failed: #{err}"
               JSON.parse(out)
             end

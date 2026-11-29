@@ -59,7 +59,7 @@ fn record_path(id: &str) -> Result<String> {
             && suffix.len() <= 64
             && suffix.bytes().all(|c| c.is_ascii_alphanumeric())
     }) {
-        bail!("expected a private registration pmr_ ID from mcp servers list")
+        bail!("expected a private registration pmr_ ID from centaur integrations servers list")
     }
     Ok(format!("mcp/registrations/{id}"))
 }

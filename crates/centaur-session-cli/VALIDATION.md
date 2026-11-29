@@ -1,10 +1,18 @@
 # Validation record
 
+## Integration command naming — 2026-11-29
+
+Branch `fix/remove-mcp-cli-alias` removes the `centaur mcp` compatibility alias, not MCP protocol support. Use `centaur integrations` throughout. Current examples, error hints, executable fixtures and the Rails CLI acceptance fixture use that command family; historical plans retain their original terminology.
+
+The new executable regression first failed against the installed CLI because `mcp list` still reached authentication. It passes against the rebuilt native macOS ARM64 Nix package: `mcp` is rejected as an unknown subcommand before authentication or requests, and help no longer advertises the alias. The Nix build and all 13 Rust unit tests passed. Across the four executable suites, 53 tests passed, one platform-specific test skipped, and the existing TUI/PTY test timed out. That same timeout reproduces against the unchanged installed executable; no TUI behavior was changed. Rust formatting, Python syntax, Ruby syntax for the updated acceptance fixture and `git diff --check` passed.
+
+The Rails/database acceptance fixture was not executed. At validation time, no live registration, deployment, installation, commit or push had been performed.
+
 ## Private registration management milestone — 2026-11-28
 
 Local source on `feat/private-mcp-management`, based on `c4247ade`. This is the configuration-management slice, not a completed private gateway rollout. The earlier unpublished draft is preserved separately. No deployment, provider consent, real upstream registration, installed-command replacement, commit or push was performed.
 
-The browser-authenticated `mcp servers add/list/edit/remove` commands and the existing Integrations UI operate on the same owner-private Console records. Machine/operator credentials cannot manage them, even when a machine client has a matching creator. Console JWTs must have the already-consented `cli:integrations` scope; session-resource tokens are rejected. Browser API requests retain session-only authentication and CSRF protection. Administrators do not bypass the personal-record owner filter. Creating a registration adds no OAuth app, broker credential, grant, API client or principal. Removing a user cleans up their registrations. The accepted `data.url` field is filtered from Rails parameter logs even when URL validation rejects it; a regression first reproduced the unfiltered value, then verified redaction.
+The browser-authenticated `integrations servers add/list/edit/remove` commands and the existing Integrations UI operate on the same owner-private Console records. Machine/operator credentials cannot manage them, even when a machine client has a matching creator. Console JWTs must have the already-consented `cli:integrations` scope; session-resource tokens are rejected. Browser API requests retain session-only authentication and CSRF protection. Administrators do not bypass the personal-record owner filter. Creating a registration adds no OAuth app, broker credential, grant, API client or principal. Removing a user cleans up their registrations. The accepted `data.url` field is filtered from Rails parameter logs even when URL validation rejects it; a regression first reproduced the unfiltered value, then verified redaction.
 
 | Check | Observed result | Scope |
 | --- | --- | --- |

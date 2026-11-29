@@ -444,7 +444,7 @@ pub(crate) async fn console_request(
         request = request.json(body);
     }
     let response = request.send().await.map_err(|_| {
-        eyre!("Console request failed; mutation was not retried. Inspect mcp servers list before resubmitting")
+        eyre!("Console request failed; mutation was not retried. Inspect centaur integrations servers list before resubmitting")
     })?;
     if response.status() == reqwest::StatusCode::NO_CONTENT {
         return Ok(json!({"ok": true}));
@@ -456,7 +456,7 @@ pub(crate) async fn console_request(
         );
     }
     response_json(response).await.map_err(|_| {
-        eyre!("Invalid or excessive Console response; inspect mcp servers list before resubmitting")
+        eyre!("Invalid or excessive Console response; inspect centaur integrations servers list before resubmitting")
     })
 }
 

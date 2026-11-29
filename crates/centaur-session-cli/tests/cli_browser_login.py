@@ -299,7 +299,7 @@ class BrowserLogin(unittest.TestCase):
         self.login()
         self.assertIn('docs', self.cli('integrations', 'list').stdout)
         self.assertIn('/oauth/docs/start', self.cli('integrations', 'connect', 'docs').stdout)
-        self.assertIn('/oauth/docs/start', self.cli('mcp', 'add', 'docs', '--url', 'https://mcp.example.com/mcp').stdout)
+        self.assertIn('/oauth/docs/start', self.cli('integrations', 'add', 'docs', '--url', 'https://mcp.example.com/mcp').stdout)
         self.server.calls.clear()
         error = self.cli('integrations', 'connect', 'mcp.example.com/mcp', ok=False)
         self.assertIn('integration name, not a URL', error.stderr)

@@ -161,12 +161,12 @@ Role deletion, assignment removal and grant deletion require `--yes`; without it
 
 ## Private MCP registrations (requires the matching Console migration and routes)
 
-Use the existing browser login, then `centaur mcp servers add research --url https://mcp.example.com/mcp`.
+Use the existing browser login, then `centaur integrations servers add research --url https://mcp.example.com/mcp`.
 The registration appears for that same user in **Console → Integrations → Private MCP servers**. CLI and UI manage the same Console-owned records; other users, including administrators, cannot list or edit them through these personal endpoints.
 
-- `centaur mcp servers list` prints all of your registration records as JSON.
-- `centaur mcp servers edit <pmr_id> --name Research` changes the name; `--url` changes the HTTPS endpoint.
-- `centaur mcp servers remove <pmr_id> --yes` removes that registration only, not provider accounts or credentials.
+- `centaur integrations servers list` prints all of your registration records as JSON.
+- `centaur integrations servers edit <pmr_id> --name Research` changes the name; `--url` changes the HTTPS endpoint.
+- `centaur integrations servers remove <pmr_id> --yes` removes that registration only, not provider accounts or credentials.
 - Machine/client credentials and operator API keys cannot manage personal registrations. No second login, token store, implicit principal grant or global OAuth app is created. The existing `cli:integrations` consent is checked with the Console token audience; cookies remain restricted to the UI API with CSRF protection.
 - **Configuration only in this milestone:** saving does not authenticate to the provider, discover tools, or publish them through Centaur’s `/mcp`. These records are not read by the session bootstrap and never become worker-harness configuration. Private gateway calls, explicit sharing and provider consent remain pending separate implementation and security verification. The pre-existing operator-integration behavior described below is unchanged.
 
@@ -177,8 +177,9 @@ The source of truth is **Console → Integrations**, not a local or session-data
 - After browser login, run `centaur auth prepare` if `auth status` reports `session_ready: false`; this does not require a dummy chat or grant administrative access.
 - `centaur integrations list` shows registered apps, account status and whether the personal principal has a grant. These are not connectivity checks. An empty list means an operator must register an eligible app before you can connect it.
 - `centaur integrations connect docs` takes the registered slug (`docs`), not a hostname or URL, and prints Console's consent link. Complete consent in a browser with your own Console account; the command does not confirm completion.
-- `centaur mcp list/login` remain compatibility aliases. `centaur mcp add docs --url https://mcp.example.com/mcp` is deprecated: it only validates an existing registration and prints consent; it does not register a new endpoint.
-- These commands configure external integrations **used by** remote agents, not an MCP server for controlling Centaur. This CLI does not yet provide the planned `mcp serve` session adapter.
+- Use `centaur integrations` for all integration commands; the former `mcp` alias has been removed. Update scripts accordingly. `centaur integrations login` remains an alias for `connect`.
+- `centaur integrations add docs --url https://mcp.example.com/mcp` is deprecated: it only validates an existing registration and prints consent; it does not register a new endpoint. Use `centaur integrations servers add` to save a private registration.
+- These commands configure external integrations **used by** remote agents, not an MCP server for controlling Centaur. This CLI does not provide an MCP session-serving adapter.
 - New Codex sessions snapshot eligible endpoints; existing sessions retain their endpoint list. An API client needs a matching personal default principal. No new token store, implicit grant, local provider login, or database migration is needed.
 - Disconnect only through the signed-in Console. This removes **all** of your saved accounts for that integration and their wrapper grants, not just a CLI setting. It does not revoke tokens at the provider. There is no preference-only disable command.
 - The provider or MCP server enforces allowed operations. A proxy grant does not imply read-only access. Verify the actual Codex/proxy path, overlapping credential rules, refresh ownership and revocation before rollout.
